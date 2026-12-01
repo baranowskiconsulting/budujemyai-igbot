@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BudujemyAI IG Bot — komentarz → wiadomość → link</title>
+<meta name="description" content="Jak zbudować własny zamiennik ManyChata na n8n: komentarz na Instagramie → wiadomość → hasło → link, tylko dla obserwujących. Instrukcja krok po kroku z Claude.">
+<meta property="og:title" content="BudujemyAI IG Bot">
+<meta property="og:description" content="Jak zbudować własny zamiennik ManyChata na n8n: komentarz na Instagramie → wiadomość → hasło → link, tylko dla obserwujących. Instrukcja krok po kroku z Claude.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23161d28'/%3E%3Crect x='8' y='8' width='16' height='16' rx='5' fill='none' stroke='%23ee2a7b' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='none' stroke='%23ee2a7b' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Odpowiednik szkieletu, który claude.ai dodaje przy publikacji */
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font-size: 14px; font-family: system-ui, sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Układ jak localcam.pl: wąska kolumna tekstu, makiety rozmowy jako „telefony”, proces jako taśma kroków */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #e8ecf2;
+  --fg: #141a24;
+  --muted: #5a6475;
+  --line: #d4dae4;
+  --steel: #2f5d8a;
+  --steel-soft: #dfe9f4;
+  --tally: #d4322c;
+  --tally-soft: #fbe5e3;
+  --ok: #1d7a4a;
+  --ok-soft: #dff2e7;
+  --warn: #9a6200;
+  --warn-soft: #fbefd6;
+  --screen: #1a2230;
+  --screen-2: #2a3446;
+  --screen-fg: #dfe6f0;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141c; --surface: #161d28; --surface-2: #1d2634; --fg: #e4e9f1; --muted: #9aa5b6; --line: #2a3446;
+    --steel: #7fb0e0; --steel-soft: #1b2c40; --tally: #ff5a52; --tally-soft: #3a1c1c; --ok: #5fcf93; --ok-soft: #15301f;
+    --warn: #f0b955; --warn-soft: #3a2d12; --screen: #0a0e14; --screen-2: #222c3c; --screen-fg: #dfe6f0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141c; --surface: #161d28; --surface-2: #1d2634; --fg: #e4e9f1; --muted: #9aa5b6; --line: #2a3446;
+  --steel: #7fb0e0; --steel-soft: #1b2c40; --tally: #ff5a52; --tally-soft: #3a1c1c; --ok: #5fcf93; --ok-soft: #15301f;
+  --warn: #f0b955; --warn-soft: #3a2d12; --screen: #0a0e14; --screen-2: #222c3c; --screen-fg: #dfe6f0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 72px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; }
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--steel); }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--surface-2); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--steel); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--steel); outline-offset: 2px; }
+section { display: grid; gap: 28px; }
+.sec-head { display: grid; gap: 10px; max-width: 70ch; }
+
+/* HERO */
+.hero { padding-top: 48px; display: grid; gap: 36px; grid-template-columns: 1.05fr 1fr; align-items: center; }
+.hero-text { display: grid; gap: 20px; min-width: 0; }
+.onair { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tally); font-weight: 600; }
+.lamp { width: 11px; height: 11px; border-radius: 50%; background: var(--tally); box-shadow: 0 0 0 4px var(--tally-soft); animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls { 50% { box-shadow: 0 0 0 7px var(--tally-soft); } }
+@media (prefers-reduced-motion: reduce) { .lamp { animation: none; } }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
+
+/* MONITOR / KADR */
+.monitor { background: var(--screen); border-radius: 12px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.monitor-bar { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 0.72rem; color: var(--screen-fg); opacity: 0.85; gap: 8px; flex-wrap: wrap; }
+.frame { position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: 100%; border-radius: 6px; overflow: hidden; background: #1c1c1c; }
+.desk { position: absolute; background: #24272e; display: grid; grid-template-columns: 18% 1fr; }
+.desk .side { background: #1b1d22; border-right: 1px solid #30343c; padding: 6% 8%; display: grid; align-content: start; gap: 7%; }
+.desk .side i { display: block; height: 4px; border-radius: 2px; background: #3a3f49; }
+.desk .main { padding: 5% 6%; display: grid; align-content: start; gap: 4%; }
+.desk .main i { display: block; height: 5px; border-radius: 2px; background: #4a505c; }
+.desk .main i.hl { background: #5b86b5; width: 45%; }
+.desk .main i.s { width: 70%; } .desk .main i.m { width: 85%; } .desk .main i.l { width: 92%; }
+.cam { position: absolute; border-radius: 6%; overflow: hidden; background: linear-gradient(180deg, #4a5466, #2a303b); }
+.cam::before { content: ""; position: absolute; left: 50%; top: 22%; width: 26%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: #9aa6b8; }
+.cam::after { content: ""; position: absolute; left: 50%; bottom: -30%; width: 70%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: #7d899c; }
+.cam .rec { position: absolute; left: 6%; top: 8%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: var(--tally); z-index: 1; }
+.caption { font-size: 0.85rem; color: var(--muted); }
+
+/* KARTY KORZYŚCI */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card .k { font-family: var(--font-mono); font-size: 0.75rem; color: var(--steel); letter-spacing: 0.08em; text-transform: uppercase; }
+.card p { color: var(--muted); font-size: 0.95rem; }
+
+/* UKŁADY */
+.layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.layout { display: grid; gap: 12px; min-width: 0; }
+.layout h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.layout h3 .mono { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+.layout ul { margin: 0; padding-left: 1.1em; color: var(--muted); font-size: 0.95rem; display: grid; gap: 4px; }
+
+/* TABELA */
+.table-box { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.93rem; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+tr.ours td { background: var(--steel-soft); font-weight: 500; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--tally-soft); color: var(--tally); }
+
+/* WYMAGANIA */
+.req { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.req div { padding: 14px 18px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; min-width: 0; }
+.req div:nth-child(odd) { border-right: 1px solid var(--line); }
+.req div:nth-last-child(-n+2) { border-bottom: 0; }
+.req b { font-weight: 600; }
+.req span { color: var(--muted); font-size: 0.92rem; }
+
+/* KROKI */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: krok; }
+.step { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 20px; counter-increment: krok; }
+.step .num { display: grid; justify-items: center; grid-template-rows: auto 1fr; }
+.step .num::before { content: counter(krok); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--steel); color: var(--steel); font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; }
+.step .num::after { content: ""; width: 2px; background: var(--line); margin-top: 6px; }
+.step:last-child .num::after { display: none; }
+.step.live .num::before { border-color: var(--tally); color: var(--tally); }
+.step .body { padding-bottom: 40px; display: grid; gap: 12px; min-width: 0; }
+.step .who { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.step .who b { color: var(--steel); font-weight: 600; }
+.clicks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.9rem; }
+.clicks .btn { display: inline-block; padding: 4px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line); font-weight: 500; }
+.clicks .arr { color: var(--muted); }
+.note { border-radius: 8px; padding: 12px 14px; font-size: 0.92rem; display: grid; gap: 4px; }
+.note.tip { background: var(--steel-soft); }
+.note.warn { background: var(--warn-soft); }
+.note.stop { background: var(--tally-soft); }
+.note b { font-weight: 600; }
+.settings { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 0.92rem; }
+.settings div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.settings div:last-child { border-bottom: 0; }
+.settings span:first-child { color: var(--muted); }
+.settings span:last-child { font-weight: 600; text-align: right; }
+
+/* PROMPT */
+.prompt { background: var(--screen); color: var(--screen-fg); border-radius: 10px; overflow: hidden; }
+.prompt-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--screen-2); font-family: var(--font-mono); font-size: 0.75rem; gap: 8px; }
+.prompt pre { margin: 0; padding: 16px; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
+.copy { font: inherit; font-size: 0.78rem; padding: 4px 10px; border-radius: 6px; border: 1px solid #4b5870; background: transparent; color: var(--screen-fg); cursor: pointer; }
+.copy:hover { background: #33405a; }
+
+/* PANEL APLIKACJI */
+.app-row { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+.panel { background: #171c25; color: #e2e8f1; border-radius: 12px; padding: 16px; display: grid; gap: 12px; font-size: 0.85rem; border: 1px solid #2b3445; }
+.panel .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.panel .st { display: flex; align-items: center; gap: 8px; }
+.panel .st i { width: 8px; height: 8px; border-radius: 50%; background: #4ccb86; }
+.panel .muted { color: #93a0b4; }
+.panel .b { background: #232b38; border: 1px solid #36415a; border-radius: 7px; padding: 8px 10px; text-align: center; position: relative; }
+.panel .b.pri { background: #c8322d; border-color: #c8322d; color: #fff; font-weight: 600; }
+.panel .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.panel .seg span { background: #232b38; border-radius: 5px; padding: 4px; text-align: center; border: 1px solid #36415a; }
+.panel .seg span.on { background: #2f5d8a; border-color: #2f5d8a; }
+.panel .sw { display: flex; align-items: center; gap: 8px; }
+.panel .sw i { width: 28px; height: 16px; border-radius: 9px; background: #36415a; position: relative; flex: none; }
+.panel .sw i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #93a0b4; }
+.panel .sw.on i { background: #2f5d8a; }
+.panel .sw.on i::after { left: 14px; background: #fff; }
+.mark { position: absolute; top: -9px; right: -9px; width: 20px; height: 20px; border-radius: 50%; background: #f0b955; color: #1a1205; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
+.badge { display: inline-flex; align-items: center; gap: 10px; background: #171c25; color: #e2e8f1; border-radius: 9px; padding: 8px 12px; font-size: 0.82rem; border: 1px solid #2b3445; flex-wrap: wrap; }
+.badge .on { color: #ff6a62; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.08em; display: inline-flex; align-items: center; gap: 6px; }
+.badge .on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff6a62; }
+.badge .mini { background: #232b38; border: 1px solid #36415a; border-radius: 5px; padding: 2px 8px; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: lg; }
+.legend li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; counter-increment: lg; }
+.legend li::before { content: counter(lg); width: 24px; height: 24px; border-radius: 50%; background: #f0b955; color: #1a1205; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+.legend b { font-weight: 600; }
+.legend p { color: var(--muted); font-size: 0.93rem; }
+
+/* CHECKLIST */
+.checklist { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.checklist label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: start; }
+.checklist label:last-of-type { border-bottom: 0; }
+.checklist input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--ok); }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+.check-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+.reset { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+
+/* FAQ */
+.faq { display: grid; gap: 10px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 18px; }
+summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style-position: outside; }
+details[open] summary { border-bottom: 1px solid var(--line); }
+details .a { padding: 12px 0 16px; color: var(--muted); display: grid; gap: 8px; font-size: 0.95rem; }
+
+/* WYNIKI */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 4px; }
+.stat b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 0.85rem; }
+.quote { border-left: 3px solid var(--tally); padding: 4px 0 4px 16px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 860px) {
+  .hero, .app-row, .layouts { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .grid-3, .req { grid-template-columns: 1fr; }
+  .req div:nth-child(odd) { border-right: 0; }
+  .req div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+  .step { grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; }
+  .step .num::before { width: 36px; height: 36px; font-size: 1rem; }
+  .app-row { gap: 20px; }
+}
+/* Dodatki dla IG Bot: telefon z rozmową zamiast monitora */
+.phone { background: var(--screen); border-radius: 30px; padding: 12px; width: 100%; max-width: 380px; justify-self: center; display: grid; gap: 8px; margin: 0; }
+.phone-bar { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 0.72rem; color: var(--screen-fg); opacity: 0.85; padding: 2px 8px; gap: 8px; }
+.phone-in { background: var(--surface); border-radius: 20px; overflow: hidden; display: grid; }
+.ig-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 0.9rem; }
+.ava { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(from 200deg, #f9ce34, #ee2a7b, #6228d7, #f9ce34); flex: none; position: relative; }
+.ava::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--surface); }
+.ig-head .sub { display: block; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+.thread { display: grid; gap: 8px; padding: 14px; font-size: 0.86rem; line-height: 1.4; }
+.thread .sys { justify-self: center; font-size: 0.72rem; color: var(--muted); text-align: center; }
+.msg { max-width: 82%; padding: 8px 12px; border-radius: 18px; overflow-wrap: anywhere; }
+.msg.in { justify-self: start; background: var(--surface-2); border-bottom-left-radius: 6px; }
+.msg.out { justify-self: end; background: #3797f0; color: #fff; border-bottom-right-radius: 6px; }
+.tpl { justify-self: end; width: 82%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.tpl p { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.tpl span { display: block; padding: 8px 12px; text-align: center; color: #3797f0; font-weight: 600; border-bottom: 1px solid var(--line); }
+.tpl span:last-child { border-bottom: 0; }
+.post .img { aspect-ratio: 4 / 3; background: linear-gradient(135deg, #f4b9a8, #c79ad8 55%, #8fb3e8); display: grid; place-items: center; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; text-align: center; padding: 16px; }
+.comments { display: grid; gap: 10px; padding: 12px 14px; font-size: 0.86rem; }
+.cm b { font-weight: 600; margin-right: 6px; }
+.cm.reply { margin-left: 26px; }
+.cm small { display: block; color: var(--muted); font-size: 0.72rem; }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: fl; }
+.flow li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; counter-increment: fl; }
+.flow li::before { content: counter(fl); width: 26px; height: 26px; border-radius: 50%; background: var(--steel); color: #fff; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+.flow b { font-weight: 600; }
+.flow p { color: var(--muted); font-size: 0.93rem; }
+.onair { color: #c21f66; }
+.onair .lamp { background: #ee2a7b; box-shadow: 0 0 0 4px #fbe0ec; }
+@keyframes puls-ig { 50% { box-shadow: 0 0 0 7px #fbe0ec; } }
+.onair .lamp { animation-name: puls-ig; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .onair { color: #ff6aa8; }
+  :root:not([data-theme="light"]) .onair .lamp { box-shadow: 0 0 0 4px #3a1c2a; animation: none; }
+}
+:root[data-theme="dark"] .onair { color: #ff6aa8; }
+@media (prefers-reduced-motion: reduce) { .onair .lamp { animation: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-text">
+      <span class="onair"><span class="lamp" aria-hidden="true"></span>BudujemyAI IG Bot · własny zamiennik ManyChata</span>
+      <h1>Każdy komentarz zamienia się w rozmowę i właściwy link</h1>
+      <p class="lead">Automat na Twoim serwerze: ktoś komentuje post, dostaje odpowiedź pod komentarzem i wiadomość. Wpisuje hasło z posta, a jeśli Cię obserwuje, dostaje link do materiału i Twoje stałe przyciski. Bez abonamentu, bez pośredników, na oficjalnym API Meta.</p>
+      <div class="facts">
+        <span class="chip">n8n + PostgreSQL</span>
+        <span class="chip">oficjalne API Meta</span>
+        <span class="chip">0 zł abonamentu</span>
+        <span class="chip">wdrożenie z Claude</span>
+      </div>
+    </div>
+    <figure class="phone" aria-label="Makieta rozmowy w wiadomościach Instagrama">
+      <div class="phone-bar"><span>WIADOMOŚCI</span><span>automat · na żywo</span></div>
+      <div class="phone-in">
+        <div class="ig-head"><span class="ava" aria-hidden="true"></span><span>twoja_firma<span class="sub">Konto firmowe</span></span></div>
+        <div class="thread">
+          <span class="sys">Odpowiedź na Twój komentarz pod postem</span>
+          <div class="msg out">Cześć! 👋 Dzięki za komentarz. Zaobserwuj profil i napisz mi tutaj hasło z opisu posta.</div>
+          <div class="msg in">START</div>
+          <div class="tpl"><p>Proszę, tu Twój materiał 👇</p><span>Pobierz materiał</span></div>
+          <div class="tpl"><p>A jeśli chcesz pójść dalej:</p><span>Konsultacja</span><span>Newsletter</span><span>Kanał YouTube</span></div>
+        </div>
+      </div>
+    </figure>
+  </header>
+
+  <!-- CO TO JEST -->
+  <section aria-labelledby="h-korzysci">
+    <div class="sec-head">
+      <span class="eyebrow">Co to jest</span>
+      <h2 id="h-korzysci">Lejek z komentarzy, który pracuje, kiedy Ty nagrywasz następny film</h2>
+      <p class="lead">Trzy workflowy n8n i jedna baza danych. Logika rozmowy siedzi w kilku funkcjach SQL, więc teksty, przyciski i hasła zmieniasz jednym poleceniem, bez restartu.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card"><span class="k">Zasięg</span><h3>Każdy komentarz, każdy post</h3><p>Nie trzeba wymyślać słowa-klucza w komentarzu. Wystarczy dowolny komentarz, a pod nim pojawia się odpowiedź (jedna z trzech, losowo).</p></div>
+      <div class="card"><span class="k">Hasło</span><h3>Właściwy link do właściwego posta</h3><p>Każdy post ma swoje hasło. Osoba wpisuje je w wiadomości i dostaje dokładnie ten materiał, a pod nim Twoje 3 stałe przyciski.</p></div>
+      <div class="card"><span class="k">Obserwujący</span><h3>Materiał tylko dla obserwujących</h3><p>Automat sprawdza w Meta, czy osoba Cię obserwuje. Jeśli nie, prosi o obserwację i hasło jeszcze raz.</p></div>
+      <div class="card"><span class="k">Spokój</span><h3>Nie wchodzi w Twoje rozmowy</h3><p>Długie wiadomości zostawia Tobie, milknie, gdy odpiszesz ręcznie, nie odpowiada na „dzięki”, pomija Twoje komentarze i nic nie wysyła dwa razy.</p></div>
+      <div class="card"><span class="k">Dane</span><h3>Wszystko u Ciebie</h3><p>Klucze Meta są zaszyfrowane w Twoim n8n. Nikt pośrodku nie widzi Twoich rozmów. Dane osób znikają po 12 miesiącach.</p></div>
+      <div class="card"><span class="k">Alarmy</span><h3>Wiesz, gdy coś nie poszło</h3><p>Każda wysyłka trafia do dziennika. Co 5 minut automat zgłasza nieudane (bez danych osób) do Twojego workflowu błędów.</p></div>
+    </div>
+  </section>
+
+  <!-- ROZMOWA -->
+  <section aria-labelledby="h-rozmowa">
+    <div class="sec-head">
+      <span class="eyebrow">Jak to działa</span>
+      <h2 id="h-rozmowa">Od komentarza do linku w czterech ruchach</h2>
+    </div>
+    <div class="layouts">
+      <figure class="phone" aria-label="Makieta posta z komentarzem i odpowiedzią automatu">
+        <div class="phone-bar"><span>POST</span><span>komentarze</span></div>
+        <div class="phone-in">
+          <div class="ig-head"><span class="ava" aria-hidden="true"></span><span>twoja_firma</span></div>
+          <div class="post">
+            <div class="img">5 promptów do ofert<br>— hasło: START</div>
+            <div class="comments">
+              <div class="cm"><b>ola_k</b>Super, poproszę! 🙌<small>2 min</small></div>
+              <div class="cm reply"><b>twoja_firma</b>Wysłałem Ci wiadomość 📩<small>teraz · automat</small></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <ol class="flow">
+        <li><div><b>Komentarz pod dowolnym postem</b><p>Meta wysyła powiadomienie do Twojego n8n. Automat sprawdza podpis i czy to pierwszy komentarz tej osoby pod tym postem.</p></div></li>
+        <li><div><b>Odpowiedź publiczna i wiadomość</b><p>Pod komentarzem jedna z trzech odpowiedzi, a w wiadomościach prośba o obserwację i hasło z opisu posta.</p></div></li>
+        <li><div><b>Hasło w wiadomości</b><p>„start”, „START!” albo „poproszę: start” to to samo. Wiadomość od osoby otwiera 24 godziny, w których Meta pozwala odpisać z przyciskami.</p></div></li>
+        <li><div><b>Sprawdzenie obserwowania i link</b><p>Obserwuje → materiał z jednym przyciskiem + 3 stałe przyciski. Nie obserwuje → prośba o obserwację. Nieznane hasło → podpowiedź, najwyżej 2 razy.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PORÓWNANIE -->
+  <section aria-labelledby="h-porownanie">
+    <div class="sec-head">
+      <span class="eyebrow">Dlaczego nie gotowiec</span>
+      <h2 id="h-porownanie">Co sprawdziliśmy, zanim to zbudowaliśmy</h2>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Narzędzie</th><th>Komentarz → wiadomość</th><th>Inny link zależnie od odpowiedzi</th><th>Twoje klucze do Instagrama</th><th>Koszt</th></tr></thead>
+        <tbody>
+          <tr class="ours"><td>Ten bot (n8n + Postgres)</td><td><span class="pill ok">tak</span></td><td><span class="pill ok">tak: hasło → link</span></td><td>u Ciebie, zaszyfrowane</td><td>0 zł (Twój serwer)</td></tr>
+          <tr><td>ManyChat</td><td><span class="pill ok">tak</span></td><td><span class="pill ok">tak</span></td><td>u ManyChata</td><td><span class="pill warn">abonament</span></td></tr>
+          <tr><td>OpenReply (MIT)</td><td><span class="pill ok">tak</span></td><td><span class="pill bad">nie, tylko 3 przyciski</span></td><td>u Ciebie</td><td>0 zł + Redis</td></tr>
+          <tr><td>ZernFlow (MIT)</td><td><span class="pill warn">przez pośrednika</span></td><td><span class="pill warn">osobny scenariusz na przycisk</span></td><td>u płatnego pośrednika</td><td>zależnie od pośrednika</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">Stan z listopada 2026, na podstawie lektury kodu obu projektów. Jeśli prosty „komentarz → jeden link” Ci wystarcza, OpenReply też jest dobrym wyborem.</p>
+  </section>
+
+  <!-- WYMAGANIA -->
+  <section aria-labelledby="h-wymagania">
+    <div class="sec-head">
+      <span class="eyebrow">Zanim zaczniesz</span>
+      <h2 id="h-wymagania">Czego potrzebujesz</h2>
+    </div>
+    <div class="req">
+      <div><b>Serwer z Dockerem i n8n ≥ 2.45</b><span>Z bazą PostgreSQL. Gotowy zestaw docker compose jest w docs/infrastruktura.md.</span></div>
+      <div><b>Publiczny adres HTTPS</b><span>Np. n8n.twojafirma.pl, który z internetu przepuszcza tylko /webhook/* (Caddy).</span></div>
+      <div><b>Konto firmowe albo twórcy na Instagramie</b><span>Publiczne i połączone ze stroną firmy na Facebooku.</span></div>
+      <div><b>Portfolio firmowe w Meta</b><span>Business Suite. Weryfikacja firmy nie była nam potrzebna.</span></div>
+      <div><b>Windows i dostęp SSH do serwera</b><span>Skrypt w okienku PowerShella zapisuje klucze Meta bez wklejania ich do czatu.</span></div>
+      <div><b>Claude Code</b><span>Albo inny asystent AI z dostępem do plików i terminala. Prowadzi Cię według CLAUDE.md z repozytorium.</span></div>
+    </div>
+  </section>
+
+  <!-- WDROŻENIE -->
+  <section aria-labelledby="h-wdrozenie">
+    <div class="sec-head">
+      <span class="eyebrow">Wdrożenie krok po kroku</span>
+      <h2 id="h-wdrozenie">Od zera do pierwszej rozmowy w jeden wieczór</h2>
+      <p class="lead">Kroki są w kolejności, w jakiej przeszliśmy je 1 grudnia 2026. Przy każdym jest napisane, kto go robi. Panel Meta lubi się zmieniać, więc przy każdym ekranie wysyłasz Claude zrzut.</p>
+    </div>
+
+    <ol class="steps">
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b> · na telefonie, 5 minut</span>
+          <h3>Przygotuj konto na Instagramie</h3>
+          <div class="clicks"><span class="btn">☰</span><span class="arr">→</span><span class="btn">Typ konta i narzędzia</span><span class="arr">·</span><span class="btn">Wiadomości i odpowiedzi do relacji</span><span class="arr">→</span><span class="btn">Połączone narzędzia</span></div>
+          <p>Konto firmowe albo twórcy, publiczne, z włączonym „Zezwalaj na dostęp do wiadomości”. Potem <b>Edytuj profil → Strona</b> i połącz konto z istniejącą stroną firmy. Logujesz się swoim prywatnym Facebookiem, bo stroną zarządza się z prywatnego profilu.</p>
+          <div class="note stop"><b>Bez połączenia ze stroną powiadomienia nie przyjdą.</b><span>U nas konto było „połączone” w Centrum kont, ale Meta nie widziała go przy stronie. Decyduje pole „Strona” w edycji profilu.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b></span>
+          <h3>Sklonuj repozytorium i wklej Claude tę wiadomość</h3>
+          <p>Otwórz Claude Code w folderze repozytorium (<code>git clone … C:\dev\igbot</code>, potem <code>claude</code>) i wyślij:</p>
+          <div class="prompt">
+            <div class="prompt-bar"><span>wiadomość dla Claude</span><button class="copy" type="button" id="kopiuj-prompt">Kopiuj</button></div>
+<pre id="prompt-tresc">Cześć! Chcę wdrożyć automat do Instagrama z tego repozytorium (budujemyai-igbot).
+Przeczytaj CLAUDE.md, README.md i folder docs/, a potem przeprowadź mnie przez wdrożenie krok po kroku według docs/PLAN.md.
+
+Zasady:
+- najpierw sprawdź mój serwer i niczego nie instaluj bez mojej zgody,
+- sekrety (klucz aplikacji, token) wpisuję tylko w oknie skryptu narzedzia\instagram-sekrety.ps1, nigdy w czacie,
+- przy każdym ekranie w Meta poproś mnie o zrzut, zanim kliknę dalej,
+- notuj postępy w STAN.md.
+
+Mój serwer: [adres i użytkownik SSH, gdzie stoi n8n]
+Moje konto na Instagramie: @[nazwa], strona na Facebooku: [nazwa]</pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robi <b>AI</b> · Ty zatwierdzasz restart</span>
+          <h3>Instalacja automatu i próba na kopii</h3>
+          <p>Claude kopiuje pliki na serwer i najpierw uruchamia próbę na tymczasowych kontenerach z udawanym API Meta: 88 scenariuszy, od zwykłego komentarza po błąd wysyłki. Dopiero po „PROBA OK” i Twojej zgodzie instaluje na prawdziwym n8n (restart trwa ok. minuty).</p>
+          <div class="settings">
+            <div><span>Baza</span><span>instagram (w Twoim Postgresie)</span></div>
+            <div><span>Workflowy</span><span>ig1 Odbiór · ig2 Rozmowa · ig3 Alarmy</span></div>
+            <div><span>Z internetu</span><span>GET z tokenem 200 · POST bez podpisu 401</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b> · AI prowadzi po zrzutach · okno incognito</span>
+          <h3>Aplikacja w Meta for Developers</h3>
+          <div class="clicks"><span class="btn">developers.facebook.com</span><span class="arr">→</span><span class="btn">My Apps</span><span class="arr">→</span><span class="btn">Create App</span><span class="arr">→</span><span class="btn">Manage messaging &amp; content on Instagram</span></div>
+          <p>Logujesz się Facebookiem. Zaznaczasz tylko jedno zastosowanie i wybierasz swoje portfolio firmowe. W ustawieniach podstawowych wpisujesz adres polityki prywatności.</p>
+          <div class="note warn"><b>Nazwa bez „Instagram”.</b><span>Meta odrzuca nazwy ze słowami Instagram, Insta, Gram, FB, Face, Book, także jako fragment. Np. „MojaFirma Automat”.</span></div>
+          <div class="note tip"><b>„API setup with Instagram login is not available for newer apps”.</b><span>Tak ma być: nowe aplikacje dostają „Unified login”. Automat jest pod to napisany.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b></span>
+          <h3>Uprawnienia do strony</h3>
+          <div class="clicks"><span class="btn">Customize</span><span class="arr">→</span><span class="btn">API setup with Facebook login</span><span class="arr">→</span><span class="btn">Add required messaging permissions</span></div>
+          <p>Ten przycisk dodaje <code>pages_show_list</code>, <code>pages_read_engagement</code> i <code>business_management</code>. Potem <b>Add use cases → Manage everything on your Page</b> i w nim <code>pages_manage_metadata</code> → Dodaj.</p>
+          <div class="note warn"><b>„Add required content permissions” nie klikaj.</b><span>Publikowanie postów nie jest potrzebne, a każde uprawnienie to więcej do tłumaczenia Meta przy przeglądzie.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b> · klucz wklejasz w okienku skryptu</span>
+          <h3>Użytkownik systemowy i token bez terminu</h3>
+          <div class="clicks"><span class="btn">business.facebook.com/settings</span><span class="arr">→</span><span class="btn">Konta na Instagramie → Dodaj</span><span class="arr">→</span><span class="btn">Użytkownicy systemowi → Dodaj</span></div>
+          <p>Rola „Pracownik”. Przypisz mu z pełną kontrolą: aplikację, stronę i konto Instagram. Potem „Wygeneruj token”: Twoja aplikacja, ważność <b>Nigdy</b>, uprawnienia z poprzedniego kroku. Token od razu wklejasz w skrypcie (opcja 2). Skrypt sprawdza go w Meta i pokazuje nazwę konta.</p>
+          <div class="note tip"><b>Dlaczego nie token z panelu aplikacji?</b><span>Panel generuje tokeny tylko dla konfiguracji z szablonu, a te nie obejmują strony. Bez strony nie działa ani sprawdzanie obserwowania, ani powiadomienia.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b> + <b>AI</b></span>
+          <h3>Powiadomienia: adres, podpis i zapis strony</h3>
+          <p>Skrypt, opcja 1: klucz tajny aplikacji. Opcja 3: adres i token weryfikacyjny prosto do schowka, wklejasz je w sekcji „Configure webhooks” i klikasz „Verify and save”. Włączasz pola <code>comments</code>, <code>messages</code>, <code>messaging_postbacks</code>. Certyfikat klienta (mTLS) zostaje wyłączony.</p>
+          <div class="note stop"><b>Najważniejsza pułapka.</b><span>Claude zapisuje do aplikacji konto <i>i stronę</i> (<code>ig-proba.py subskrybuj-strone</code>). U nas powiadomienia ruszyły dopiero po zapisie strony, choć test z panelu przechodził wcześniej.</span></div>
+        </div>
+      </li>
+
+      <li class="step live">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robisz <b>Ty</b> · AI pilnuje serwera</span>
+          <h3>Publikacja aplikacji i próba na żywo</h3>
+          <div class="clicks"><span class="btn">Opublikuj</span><span class="arr">→</span><span class="btn">Opublikuj</span></div>
+          <p>W trybie deweloperskim komentarze widać przez API, ale powiadomienia nie przychodzą. Po publikacji: komentarz z prywatnego konta, odpowiedź i wiadomość, hasło, dwie wiadomości z przyciskami. Potem to samo z konta znajomego.</p>
+          <div class="note tip"><b>Standard Access wystarczył.</b><span>Automat odpowiedział także obcej osobie, bez weryfikacji firmy i bez przeglądu aplikacji przez Meta.</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="num" aria-hidden="true"></div>
+        <div class="body">
+          <span class="who">Robi <b>AI</b> · treść podajesz Ty</span>
+          <h3>Twoja rozmowa: teksty, przyciski, hasła</h3>
+          <p>Mówisz Claude, co ma pisać automat, jakie są Twoje 3 stałe przyciski i jakie hasła mają Twoje posty. Claude sprawdza limity Meta (przycisk do 20 znaków, maks. 3 przyciski, tekst do 640 znaków) i wgrywa je do bazy. Zmiany działają od razu.</p>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+  <!-- PUŁAPKI -->
+  <section aria-labelledby="h-pulapki">
+    <div class="sec-head">
+      <span class="eyebrow">Pułapki, na które trafiliśmy</span>
+      <h2 id="h-pulapki">Najczęstsze pytania przy wdrożeniu</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Test z panelu Meta przychodzi, a prawdziwe komentarze nie</summary><div class="a"><p>Sprawdź po kolei: czy aplikacja jest opublikowana (Live), czy konto jest połączone ze stroną (Edytuj profil → Strona) i czy <b>strona</b> jest zapisana do aplikacji (<code>ig-proba.py strona</code>). U nas brakowało właśnie zapisu strony, do którego potrzebne jest uprawnienie <code>pages_manage_metadata</code>.</p></div></details>
+      <details><summary>Komentarz pod tym samym postem drugi raz nic nie wysyła</summary><div class="a"><p>Tak ma być: jedna wiadomość na osobę pod danym postem. Do prób używaj innego postu albo innego konta. Najpierw jednak sprawdź, czy powiadomienie w ogóle dotarło (<code>ig-proba.py zdarzenia</code>).</p></div></details>
+      <details><summary>Czy automat odpisze na zwykłą wiadomość od klienta?</summary><div class="a"><p>Nie. Odpowiada tylko na hasła. Długich wiadomości nie uznaje za hasło, a „nie znam hasła” wysyła wyłącznie na krótkie, najwyżej dwa razy. Gdy odpiszesz komuś ręcznie, automat przestaje do tej osoby pisać.</p></div></details>
+      <details><summary>Dlaczego dwie wiadomości z przyciskami, a nie jedna?</summary><div class="a"><p>Meta pozwala na najwyżej 3 przyciski w jednej wiadomości. Materiał ma swój przycisk, a stałe przyciski to kolejne trzy.</p></div></details>
+      <details><summary>Dlaczego hasło trzeba wpisać w wiadomości, a nie od razu w komentarzu?</summary><div class="a"><p>Po komentarzu wolno wysłać jedną wiadomość. Dalsze są dozwolone dopiero, gdy osoba odpisze, i wtedy przez 24 godziny. Hasło w wiadomości otwiera to okno, a przy okazji buduje rozmowę w skrzynce.</p></div></details>
+      <details><summary>Sprawdzanie obserwowania zwraca błąd #100</summary><div class="a"><p>To pole działa tylko tokenem strony, nie tokenem użytkownika systemowego. Automat pobiera token strony sam (<code>instagram-tokeny.sh</code>).</p></div></details>
+      <details><summary>Nie widzę konta Instagram przy przypisywaniu zasobów</summary><div class="a"><p>Najpierw dodaj konto do portfolio (Konta → Konta na Instagramie → Dodaj), potem zamknij okienko i odśwież stronę. Okienko pamięta stan sprzed dodania.</p></div></details>
+      <details><summary>Wkleiłem klucz do czatu z Claude</summary><div class="a"><p>Zmień go w Meta: klucz aplikacji przez „Reset”, token przez „Wycofaj tokeny” i nowy „Wygeneruj token”. Nowe wartości wpisz w okienku skryptu. Do czatu trafiają tylko zrzuty ekranu bez kluczy.</p></div></details>
+    </div>
+  </section>
+
+  <!-- CHECKLISTA -->
+  <section aria-labelledby="h-lista">
+    <div class="sec-head">
+      <span class="eyebrow">Przed postem z nowym hasłem</span>
+      <h2 id="h-lista">Lista kontrolna na 2 minuty</h2>
+    </div>
+    <div class="checklist" id="lista">
+      <label><input type="checkbox" id="k1"><span>Hasło jest w bazie i jest aktywne, a link otwiera się na telefonie.</span></label>
+      <label><input type="checkbox" id="k2"><span>Napis na przycisku ma najwyżej 20 znaków i mówi, co ktoś dostanie („Pobierz prompty”, nie „Kliknij”).</span></label>
+      <label><input type="checkbox" id="k3"><span>W opisie posta hasło stoi w formie do przepisania bez zmian, np. „Napisz START w komentarzu, a potem w wiadomości”.</span></label>
+      <label><input type="checkbox" id="k4"><span>Hasło nie jest zwykłym słowem z rozmów (lepiej „prompty2026” niż „tak”).</span></label>
+      <label><input type="checkbox" id="k5"><span>Próba z drugiego konta: komentarz → wiadomość → hasło → link.</span></label>
+      <label><input type="checkbox" id="k6"><span>W dzienniku wysyłek nie ma nowych błędów, a alarmy trafiają tam, gdzie je zobaczysz.</span></label>
+    </div>
+    <div class="check-foot"><span id="licznik">0 z 6 gotowe</span><button class="reset" type="button" id="wyczysc">Wyczyść listę</button></div>
+  </section>
+
+  <!-- WYNIKI -->
+  <section aria-labelledby="h-wyniki">
+    <div class="sec-head">
+      <span class="eyebrow">Pierwsze uruchomienie · 1 grudnia 2026</span>
+      <h2 id="h-wyniki">Tak wyszło na prawdziwym koncie</h2>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>88/88</b><span>scenariuszy w próbie na kopii n8n z udawanym API Meta</span></div>
+      <div class="stat"><b>~3 s</b><span>od powiadomienia Meta do odpowiedzi i wiadomości</span></div>
+      <div class="stat"><b>2 konta</b><span>właściciel i obca osoba bez roli w aplikacji: obie rozmowy przeszły</span></div>
+      <div class="stat"><b>0</b><span>nieudanych wysyłek w dzienniku</span></div>
+    </div>
+    <p class="quote">Komentarz, wiadomość, hasło, dwa komplety przycisków. Bez abonamentu.</p>
+  </section>
+
+  <footer>BudujemyAI IG Bot · n8n + PostgreSQL + API Meta. Zbudował Daniel Baranowski (BudujemyAI) z Claude w listopadzie i grudniu 2026. Licencja Apache 2.0 — kod, plan i instrukcje w repozytorium <b>budujemyai-igbot</b>.</footer>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('kopiuj-prompt');
+  var pre = document.getElementById('prompt-tresc');
+  btn.addEventListener('click', function () {
+    var tekst = pre.textContent;
+    var zaznacz = function () {
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'Zaznaczone, Ctrl+C';
+    };
+    try {
+      navigator.clipboard.writeText(tekst).then(function () {
+        btn.textContent = 'Skopiowane';
+        setTimeout(function () { btn.textContent = 'Kopiuj'; }, 2000);
+      }, zaznacz);
+    } catch (e) { zaznacz(); }
+  });
+
+  var pola = Array.prototype.slice.call(document.querySelectorAll('#lista input'));
+  var licznik = document.getElementById('licznik');
+  var KLUCZ = 'budujemyai-igbot-lista';
+  var zapisane = {};
+  try { zapisane = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { zapisane = {}; }
+  function odswiez() {
+    var n = pola.filter(function (p) { return p.checked; }).length;
+    licznik.textContent = n === pola.length ? 'Wszystko gotowe, możesz publikować' : n + ' z ' + pola.length + ' gotowe';
+  }
+  pola.forEach(function (p) {
+    p.checked = !!zapisane[p.id];
+    p.addEventListener('change', function () {
+      zapisane[p.id] = p.checked;
+      try { localStorage.setItem(KLUCZ, JSON.stringify(zapisane)); } catch (e) {}
+      odswiez();
+    });
+  });
+  document.getElementById('wyczysc').addEventListener('click', function () {
+    pola.forEach(function (p) { p.checked = false; });
+    zapisane = {};
+    try { localStorage.removeItem(KLUCZ); } catch (e) {}
+    odswiez();
+  });
+  odswiez();
+})();
+</script>
+</body>
+</html>

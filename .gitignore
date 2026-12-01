@@ -1,0 +1,20 @@
+# Pliki generowane przez build_instagram.py (budowane na serwerze)
+n8n/ig1-odbior.json
+n8n/ig2-rozmowa.json
+n8n/ig3-porzadki.json
+# Losowa ścieżka webhooka — sekret, nigdy do repozytorium
+ig-odbior-path.txt
+# Poświadczenia i sekrety
+cred*.json
+.env
+.env.*
+*.key
+.instagram-db-password
+.credentials-instagram-imported
+# Różne
+node_modules/
+__pycache__/
+*.log
+.vercel/
+# Notatki z Twojego wdrożenia (prywatne identyfikatory) — trzymaj poza repozytorium
+STAN.md

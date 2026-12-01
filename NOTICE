@@ -1,0 +1,11 @@
+BudujemyAI IG Bot
+Copyright 2026 Daniel Baranowski, BudujemyAI
+
+This product is licensed under the Apache License, Version 2.0
+(see the LICENSE file).
+
+This product generates workflows for n8n (https://n8n.io) and talks to the
+Meta Graph API (Instagram, Facebook Pages). n8n is a separate product
+licensed under its own terms (Sustainable Use License / n8n Enterprise
+License) and is not distributed with this product. Use of the Meta APIs is
+subject to the Meta Platform Terms and Developer Policies.
