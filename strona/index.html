@@ -3,13 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BudujemyAI IG Bot — komentarz → wiadomość → link</title>
-<meta name="description" content="Jak zbudować własny zamiennik ManyChata na n8n: komentarz na Instagramie → wiadomość → hasło → link, tylko dla obserwujących. Instrukcja krok po kroku z Claude.">
-<meta property="og:title" content="BudujemyAI IG Bot">
-<meta property="og:description" content="Jak zbudować własny zamiennik ManyChata na n8n: komentarz na Instagramie → wiadomość → hasło → link, tylko dla obserwujących. Instrukcja krok po kroku z Claude.">
+<title>Automat Instagram: komentarz → wiadomość → link | własny ManyChat na n8n</title>
+<!-- SEO:START -->
+<meta name="description" content="Własny zamiennik ManyChata na n8n: odpowiedź na każdy komentarz na Instagramie, hasło w wiadomości i link dla obserwujących. 0 zł abonamentu, wdrożenie z Claude.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Daniel Baranowski">
+<meta name="theme-color" content="#0f141c">
+<link rel="canonical" href="https://igbot.budujemyai.pl/">
+<link rel="author" href="https://danielbaranowski.pl/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://igbot.budujemyai.pl/">
-<link rel="canonical" href="https://igbot.budujemyai.pl/">
+<meta property="og:site_name" content="BudujemyAI IG Bot">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="BudujemyAI IG Bot — własny ManyChat na n8n">
+<meta property="og:description" content="Komentarz na Instagramie → wiadomość → hasło → link. Bez abonamentu, na oficjalnym API Meta. Wdrożenie krok po kroku z Claude.">
+<meta property="og:image" content="https://igbot.budujemyai.pl/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Makieta rozmowy w wiadomościach Instagrama: prośba o hasło, odpowiedź „baza” i dwie wiadomości z przyciskami">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BudujemyAI IG Bot — własny ManyChat na n8n">
+<meta name="twitter:description" content="Komentarz na Instagramie → wiadomość → hasło → link. Bez abonamentu, na oficjalnym API Meta. Wdrożenie krok po kroku z Claude.">
+<meta name="twitter:image" content="https://igbot.budujemyai.pl/og.jpg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://budujemyai.pl/#organizacja",
+   "name": "BudujemyAI",
+   "url": "https://budujemyai.pl/",
+   "founder": {
+    "@id": "https://danielbaranowski.pl/#osoba"
+   },
+   "sameAs": [
+    "https://www.youtube.com/@budujemyai",
+    "https://www.instagram.com/budujemyai/",
+    "https://wiedza.budujemyai.pl/"
+   ]
+  },
+  {
+   "@type": "Person",
+   "@id": "https://danielbaranowski.pl/#osoba",
+   "name": "Daniel Baranowski",
+   "url": "https://danielbaranowski.pl/",
+   "jobTitle": "Wdrożenia AI w firmach",
+   "worksFor": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://igbot.budujemyai.pl/#witryna",
+   "url": "https://igbot.budujemyai.pl/",
+   "name": "BudujemyAI IG Bot",
+   "inLanguage": "pl-PL",
+   "publisher": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://igbot.budujemyai.pl/#strona",
+   "url": "https://igbot.budujemyai.pl/",
+   "name": "Automat Instagram: komentarz → wiadomość → link | własny ManyChat na n8n",
+   "description": "Własny zamiennik ManyChata na n8n: odpowiedź na każdy komentarz na Instagramie, hasło w wiadomości i link dla obserwujących. 0 zł abonamentu, wdrożenie z Claude.",
+   "inLanguage": "pl-PL",
+   "isPartOf": {
+    "@id": "https://igbot.budujemyai.pl/#witryna"
+   },
+   "about": {
+    "@id": "https://igbot.budujemyai.pl/#aplikacja"
+   },
+   "author": {
+    "@id": "https://danielbaranowski.pl/#osoba"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://igbot.budujemyai.pl/og.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "datePublished": "2026-12-02",
+   "dateModified": "2026-12-19"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://igbot.budujemyai.pl/#aplikacja",
+   "name": "BudujemyAI IG Bot",
+   "description": "Automat do Instagrama na n8n: odpowiedź pod komentarzem, wiadomość z prośbą o hasło, sprawdzenie obserwowania, przycisk z linkiem do materiału i stałe przyciski. Własny zamiennik ManyChata.",
+   "applicationCategory": "BusinessApplication",
+   "applicationSubCategory": "Automatyzacja marketingu w social media",
+   "operatingSystem": "Linux (Docker), n8n 2.45+, PostgreSQL",
+   "inLanguage": "pl-PL",
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "PLN"
+   },
+   "codeRepository": "https://github.com/baranowskiconsulting/budujemyai-igbot",
+   "author": {
+    "@id": "https://danielbaranowski.pl/#osoba"
+   },
+   "publisher": {
+    "@id": "https://budujemyai.pl/#organizacja"
+   },
+   "image": "https://igbot.budujemyai.pl/og.jpg",
+   "url": "https://igbot.budujemyai.pl/"
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://igbot.budujemyai.pl/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Test z panelu Meta przychodzi, a prawdziwe komentarze nie",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sprawdź po kolei: czy aplikacja jest opublikowana (Live), czy konto jest połączone ze stroną (Edytuj profil → Strona) i czy strona jest zapisana do aplikacji (ig-proba.py strona). U nas brakowało właśnie zapisu strony, do którego potrzebne jest uprawnienie pages_manage_metadata."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Komentarz pod tym samym postem drugi raz nic nie wysyła",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tak ma być: jedna wiadomość na osobę pod danym postem. Do prób używaj innego postu albo innego konta. Najpierw jednak sprawdź, czy powiadomienie w ogóle dotarło (ig-proba.py zdarzenia)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Czy automat odpisze na zwykłą wiadomość od klienta?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nie. Odpowiada tylko na hasła. Długich wiadomości nie uznaje za hasło, a „nie znam hasła” wysyła wyłącznie na krótkie, najwyżej dwa razy. Gdy odpiszesz komuś ręcznie, automat przestaje do tej osoby pisać."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Dlaczego dwie wiadomości z przyciskami, a nie jedna?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Meta pozwala na najwyżej 3 przyciski w jednej wiadomości. Materiał ma swój przycisk, a stałe przyciski to kolejne trzy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Dlaczego hasło trzeba wpisać w wiadomości, a nie od razu w komentarzu?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Po komentarzu wolno wysłać jedną wiadomość. Dalsze są dozwolone dopiero, gdy osoba odpisze, i wtedy przez 24 godziny. Hasło w wiadomości otwiera to okno, a przy okazji buduje rozmowę w skrzynce."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Sprawdzanie obserwowania zwraca błąd #100",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "To pole działa tylko tokenem strony, nie tokenem użytkownika systemowego. Automat pobiera token strony sam (instagram-tokeny.sh)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Nie widzę konta Instagram przy przypisywaniu zasobów",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Najpierw dodaj konto do portfolio (Konta → Konta na Instagramie → Dodaj), potem zamknij okienko i odśwież stronę. Okienko pamięta stan sprzed dodania."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Wkleiłem klucz do czatu z Claude",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Zmień go w Meta: klucz aplikacji przez „Reset”, token przez „Wycofaj tokeny” i nowy „Wygeneruj token”. Nowe wartości wpisz w okienku skryptu. Do czatu trafiają tylko zrzuty ekranu bez kluczy."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- SEO:END -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23161d28'/%3E%3Crect x='8' y='8' width='16' height='16' rx='5' fill='none' stroke='%23ee2a7b' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='none' stroke='%23ee2a7b' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
