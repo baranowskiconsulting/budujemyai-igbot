@@ -295,13 +295,23 @@ h2[id] { scroll-margin-top: 110px; }
   .topbar > .topbar-in > .nav { display: none; }
   .nav-menu { display: block; }
 }
+.nav-menu, details.nav-menu { background: none; border: 0; padding: 0; border-radius: 0; }
+.nav-menu[open] summary { border-bottom: 1px solid var(--steel); }
+.brand-col { display: grid; gap: 4px; justify-items: start; }
+.author { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 500; color: var(--muted); text-decoration: none; padding: 3px 10px 3px 3px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.author i { width: 22px; height: 22px; border-radius: 6px; background: var(--screen); display: grid; place-items: center; font-style: normal; font-size: 0.8rem; line-height: 1; }
+.author:hover { color: var(--steel); border-color: var(--steel); }
+h2[id] { scroll-margin-top: 130px; }
 </style>
 
 </head>
 <body>
 <nav class="topbar" aria-label="Nawigacja">
   <div class="topbar-in">
-    <a class="brand" href="#"><i aria-hidden="true"></i>BudujemyAI IG Bot</a>
+    <div class="brand-col">
+      <a class="brand" href="#"><i aria-hidden="true"></i>BudujemyAI IG Bot</a>
+      <a class="author" href="https://danielbaranowski.pl" target="_blank" rel="noopener"><i aria-hidden="true">✍️</i>Autor: Daniel Baranowski</a>
+    </div>
     <div class="nav">
       <a href="#h-rozmowa">Jak działa</a>
       <a href="#h-wymagania">Wymagania</a>
