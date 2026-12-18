@@ -4,7 +4,7 @@ Własny automat do Instagrama, działający jak ManyChat, ale **na Twoim serwerz
 
 Działa na **n8n** (self-hosted) z bazą **PostgreSQL** i oficjalnym **API Meta** (bez logowania hasłem do Instagrama, bez scrapowania).
 
-Instrukcja wdrożenia krok po kroku z makietą rozmowy i listą kontrolną: [`strona/index.html`](strona/index.html) (otwórz w przeglądarce).
+Instrukcja wdrożenia krok po kroku z makietą rozmowy i listą kontrolną: **https://igbot.budujemyai.pl** (źródło strony: [`strona/index.html`](strona/index.html)).
 
 ## Jak wygląda rozmowa
 
@@ -68,7 +68,7 @@ n8n/
 narzedzia/
   instagram-sekrety.ps1   okno do wpisania kluczy Meta (Windows), bez wklejania ich do czatu
 docs/                     plan, klikanie w Meta, infrastruktura, pułapki, rozmowa
-strona/index.html         know-how w jednej stronie
+strona/index.html         know-how w jednej stronie (opublikowana: https://igbot.budujemyai.pl)
 ```
 
 **Workflowy n8n:**
